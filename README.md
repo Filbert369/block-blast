@@ -1,8 +1,13 @@
 # Block Blast (Python + pygame)
 
-A Block Blast style puzzle game with three modes, power-ups, combos, sound
-effects and themes. The rules are in `blast.py` with no graphics code, and
-`blast_ui.py` draws them, so the logic is easy to test and a bot can play it later.
+![tests](https://github.com/Filbert369/block-blast/actions/workflows/tests.yml/badge.svg)
+
+A Block Blast style puzzle game with six modes, power-ups, three difficulty levels,
+animations, sound effects, themes, saved games and stats. It also has an AI player
+whose strategy was tuned with a genetic algorithm.
+
+The rules are in `blast.py` with no graphics code, and `blast_ui.py` draws them, so the
+logic is easy to test and a bot can play it.
 
 ## Run it
 
@@ -11,22 +16,23 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
-`pygame-ce` is used because plain `pygame` has no ready-made build for the newest
-Python versions on Mac. The code is the same (`import pygame`).
+Needs Python 3.10 or newer. `pygame-ce` is used because plain `pygame` has no ready-made
+build for the newest Python versions on Mac. The code is the same (`import pygame`).
+The window is resizable and starts at a size that fits your screen.
 
 ## How to play
 
-Drag one of the three pieces from the tray onto the 8x8 board and let go. There is
-no gravity and no rotation. Fill a whole row or column to clear it. The lines you
-are about to clear glow while you drag.
+Drag one of the three pieces from the tray onto the 8x8 board and let go. There is no
+gravity and no rotation. Fill a whole row or column to clear it. The lines you are about
+to clear glow while you drag, and a piece dropped in an illegal spot slides back.
 
 - **Combos:** clear lines on back-to-back moves to build a multiplier. Three moves
-  without a clear and it resets. The dots next to the combo badge show how many
-  moves you have left.
-- **Clear several lines at once** for much bigger scores. Clearing the whole board
-  is an ALL CLEAR (+100).
-- **Pieces get harder** the longer you play. On a crowded board the game deals you
-  pieces you can actually place.
+  without a clear and it resets. The dots next to the combo badge show how many moves
+  you have left.
+- **Clear several lines at once** for much bigger scores. Clearing the whole board is an
+  ALL CLEAR (+100).
+- **Pieces get harder** the longer you play. On a crowded board the game deals you pieces
+  you can actually place.
 - The game ends when none of your pieces fit and you have no swaps left.
 
 ## Modes
@@ -35,46 +41,74 @@ are about to clear glow while you drag.
 |---|---|
 | Classic | Endless play |
 | Time Attack | 90 seconds, every cleared line adds 2 seconds |
-| Daily Challenge | Everyone gets the same pieces today, with a separate best score per day |
+| Daily | Everyone gets the same pieces today, with a separate best score per day |
+| Quest | Levels with gems hidden in the starting blocks. Clear the lines through them to collect every gem and move up a level. |
+| Zen | No game over. Power-ups are free and unlimited. |
+| Watch the AI | The computer plays. Up / Down changes its speed. |
+
+Easy, Normal and Hard (press D in the menu) change how many undos and swaps you start
+with, how fast pieces get hard, and how kind the piece dealing is.
 
 ## Power-ups
 
-- **Swap (S):** throw away the tray and deal three new pieces. You start with 1 and
-  earn more from an ALL CLEAR or a combo of x4 (max 3). If you're stuck, a swap can
-  save the run.
-- **Undo (U):** take back your last move, twice per game. It can even rescue a
-  finished game.
+- **Swap (S):** throw away the tray and deal three new pieces. Earn more from an ALL CLEAR
+  or a combo of x4.
+- **Undo (U):** take back your last move. It can even rescue a finished game.
+- **Bomb (B):** blast a 3x3 area. Earned by clearing 3 or more lines at once, or a
+  combo of x6. Click a block to detonate.
+- **Hint (H):** the AI shows you a good move.
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | Mouse drag | Place a piece |
-| U / S | Undo / Swap |
+| 1 to 6 | Switch mode at any time (or click the tabs along the top) |
+| U / S / B / H | Undo / Swap / Bomb / Hint |
 | T | Change theme (Midnight, Neon, Sunset) |
 | M | Sound on or off |
 | P | Pause |
 | R | Restart |
-| 1 / 2 / 3 | Switch to Classic / Time Attack / Daily at any time |
 | Esc | Back to the menu |
 
-You can also click the tabs along the top of the game screen to switch mode or go
-back to the menu. Your score is saved when you leave.
+Your best scores (per mode and difficulty), lifetime stats and settings are saved in
+`highscores.json`. A game in progress is saved when you leave and offered again next time
+(Classic, Daily, Quest and Zen).
 
-Your best scores and settings are saved in `highscores.json`.
+## The AI
+
+`ai.py` plays Block Blast. The board is one 64-bit number, so it can try thousands of
+placements per second. For every tray it looks ahead through all three pieces and scores
+each resulting board with a weighted sum of five features: lines cleared, filled cells,
+isolated holes, edge roughness, and almost-full lines.
+
+`train_ai.py` tunes those five weights with a **genetic algorithm**: each generation plays
+games with a population of candidate weights, keeps the best, and breeds the next
+generation by mixing and randomly nudging them.
+
+```bash
+python3 train_ai.py --seconds 120
+```
+
+![AI training](ai_training.png)
+
+On fresh games the tuned weights score about 14,000 points, against about 4,500 for the
+hand-picked starting weights. The result is saved in `ai_weights.json`, which the AI mode
+and the Hint button load. (A graph is drawn if matplotlib is installed.)
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `main.py` | Start menu |
-| `blast.py` | Game rules (board, pieces, scoring, undo, swap) |
-| `blast_ui.py` | Game screen, dragging, animations, screen shake |
-| `fx.py` | Particles and floating text |
-| `sound.py` | Synthesized sound effects (no audio files) |
-| `theme.py` | Colour themes |
-| `scores.py` | Best scores and settings |
-| `tests/` | Unit tests |
+| `main.py` | Start menu and stats screen |
+| `blast.py` | Game rules (board, pieces, scoring, undo, swap, bomb, quest, saving) |
+| `blast_ui.py` | Game screen, dragging, animations, modes |
+| `ai.py`, `train_ai.py` | The AI player and its genetic algorithm trainer |
+| `display.py` | Resizable window that scales the game |
+| `fx.py`, `sound.py`, `theme.py` | Particles, synthesized sound effects, colour themes |
+| `scores.py` | Best scores, stats, settings and saved games |
+| `tests/` | Unit tests for the rules, the AI, scores and the screen logic |
+| `.github/workflows/tests.yml` | Runs the tests on GitHub for every push |
 
 ## Tests
 
@@ -84,11 +118,9 @@ python3 -m unittest discover tests
 
 ## Ideas for next steps
 
-- An AI player: score every possible placement (holes, bumpiness, lines cleared)
-  and compare it with human scores, then tune it with a genetic algorithm
+- Train the AI with reinforcement learning and compare it with the genetic algorithm
 - Hand-gesture controls with OpenCV and MediaPipe
-- A hint button that highlights the best move
-- Online leaderboard for the daily challenge
+- An online leaderboard for the daily challenge
 
 ## License
 

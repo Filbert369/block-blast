@@ -44,6 +44,9 @@ class Sound:
         s["swap"] = self._tone([(600, 0.05), (450, 0.07)], 0.25)
         s["error"] = self._tone([(130, 0.1)], 0.3)
         s["gameover"] = self._tone([(330, 0.15), (262, 0.15), (196, 0.35)], 0.3)
+        s["bomb"] = self._tone([(120, 0.08), (90, 0.1), (60, 0.25)], 0.4)
+        s["levelup"] = self._tone([(523, 0.08), (659, 0.08), (784, 0.08),
+                                   (1047, 0.08), (1319, 0.25)], 0.3)
 
     def play(self, name):
         if self.enabled and name in self.sounds:
